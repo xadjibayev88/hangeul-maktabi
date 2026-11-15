@@ -60,21 +60,20 @@ jobs:
       - name: Build signed release (Play Market) when the keystore secrets exist
         id: release
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
+          if [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
             echo "Keystore secrets yo'q: faqat sinov APK yig'ildi."; echo "built=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           umask 077
           export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/gotopic-upload.jks"
-          # telefondan nusxalashda tushib qolgan bo'sh joy/yangi qatorlarga chidamli
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode --ignore-garbage > "$RELEASE_KEYSTORE_FILE"
+          # Kalit repoda shifrlangan holda turadi (AES-256, parol faqat GitHub Secrets'da): uzun base64 ni telefondan nusxalash shart emas.
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in upload-keystore.enc -out "$RELEASE_KEYSTORE_FILE" -pass env:RELEASE_STORE_PASSWORD || { echo "::error::RELEASE_STORE_PASSWORD noto'g'ri (kalit ochilmadi)."; exit 1; }
           if ! keytool -list -keystore "$RELEASE_KEYSTORE_FILE" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::Keystore ochilmadi: RELEASE_KEYSTORE_BASE64 to'liq nusxalanmagan yoki parol/alias noto'g'ri ($(wc -c < "$RELEASE_KEYSTORE_FILE") bayt, kutilgan 2134)."; exit 1
+            echo "::error::Keystore ochilmadi: RELEASE_KEY_ALIAS 'gotopic' bo'lishi kerak."; exit 1
           fi
           python3 scripts/patch-android.py "$ADMOB_APP_ID" "${{ github.run_number }}"
           (cd android && ./gradlew --no-daemon bundleRelease assembleRelease)
