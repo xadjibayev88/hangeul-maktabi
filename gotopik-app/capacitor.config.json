@@ -4,10 +4,25 @@
   "webDir": "www",
   "server": {
     "url": "https://gotopic-jmqzyljc.manus.space",
-    "cleartext": false
+    "cleartext": false,
+    "allowNavigation": [
+      "manus.im",
+      "*.manus.im",
+      "*.manus.space",
+      "*.manus.computer",
+      "accounts.google.com",
+      "*.google.com",
+      "*.googleusercontent.com",
+      "appleid.apple.com",
+      "*.apple.com",
+      "login.microsoftonline.com",
+      "login.live.com",
+      "*.microsoft.com"
+    ]
   },
   "android": {
     "allowMixedContent": false,
     "backgroundColor": "#0b1024"
-  }
+  },
+  "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 GoTopicApp/1.0"
 }
