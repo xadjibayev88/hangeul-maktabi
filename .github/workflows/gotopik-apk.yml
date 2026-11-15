@@ -57,6 +57,34 @@ jobs:
         run: ./gradlew --no-daemon assembleDebug
       - name: Rename
         run: cp android/app/build/outputs/apk/debug/app-debug.apk ../GoTopic-AdMob.apk
+      - name: Build signed release (Play Market) when the keystore secrets exist
+        id: release
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
+            echo "Keystore secrets yo'q: faqat sinov APK yig'ildi."; echo "built=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          umask 077
+          export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/gotopic-upload.jks"
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RELEASE_KEYSTORE_FILE"
+          python3 scripts/patch-android.py "$ADMOB_APP_ID" "${{ github.run_number }}"
+          (cd android && ./gradlew --no-daemon bundleRelease assembleRelease)
+          cp android/app/build/outputs/bundle/release/app-release.aab ../GoTopic-play.aab
+          cp android/app/build/outputs/apk/release/app-release.apk ../GoTopic-release.apk
+          rm -f "$RELEASE_KEYSTORE_FILE"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.release.outputs.built == 'true'
+        with:
+          name: GoTopic-play-release
+          path: |
+            GoTopic-play.aab
+            GoTopic-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: GoTopic-AdMob-apk
