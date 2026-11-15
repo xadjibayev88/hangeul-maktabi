@@ -97,5 +97,9 @@ jobs:
           tag_name: gotopik-admob-latest
           name: Go Topic APK (AdMob)
           body: "Go Topic Android ilovasi: AdMob banner, telefon mikrofoni va koreyscha ovoz. Sinov (debug) imzosi bilan yig'ilgan."
-          files: GoTopic-AdMob.apk
+          files: |
+            GoTopic-AdMob.apk
+            GoTopic-release.apk
+            GoTopic-play.aab
+          fail_on_unmatched_files: false
           make_latest: false
